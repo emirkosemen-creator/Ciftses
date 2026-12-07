@@ -8,7 +8,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q CiftSes-android.zip
+      - name: Projeyi bul
+        run: |
+          ls -la
+          mkdir -p /tmp/src
+          if ls ./*.zip >/dev/null 2>&1; then
+            for z in ./*.zip; do unzip -q -o "$z" -d /tmp/src; done
+          else
+            cp -r . /tmp/src
+          fi
+          d=$(dirname "$(find /tmp/src -name settings.gradle.kts | head -n1)")
+          echo "Proje klasörü: $d"
+          echo "PROJ=$d" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,9 +27,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug
-        working-directory: CiftSes
+      - name: Debug APK derle
+        run: gradle assembleDebug
+        working-directory: ${{ env.PROJ }}
       - uses: actions/upload-artifact@v4
         with:
           name: ciftses-apk
-          path: CiftSes/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/app-debug.apk
